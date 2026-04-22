@@ -176,6 +176,21 @@ export default {
       return corsJson({ status: 'ok', timestamp: new Date().toISOString() });
     }
 
+    // Usage query
+    if (url.pathname === '/api/v1/usage' && request.method === 'GET') {
+      const authResult = await authenticate(request, env);
+      if (authResult.error) return corsError(authResult.status, authResult.error);
+      const k = authResult.key;
+      const limits = { free: 50, pro: 5000, scale: 50000 };
+      return corsJson({
+        tier: k.tier,
+        usage: k.usage,
+        limit: limits[k.tier] || 50,
+        reset_date: k.resetDate,
+        email: k.email,
+      });
+    }
+
     // Key management routes
     if (url.pathname.startsWith('/api/v1/keys')) {
       const keyResponse = await handleKeyRequest(request, env);

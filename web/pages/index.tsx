@@ -5,33 +5,43 @@ import CodeBlock from '../components/SimpleCodeBlock';
 import FeatureCard from '../components/FeatureCard';
 import PricingCard from '../components/PricingCard';
 
+const API_DOMAIN = 'https://frameshot-processor.vod-mates.workers.dev';
+
 const codeExamples = {
-  curl: `curl -X POST "https://frameshot-processor.vod-mates.workers.dev/extract" \\
+  curl: `curl -X POST "${API_DOMAIN}/extract" \\
   -H "Authorization: Bearer YOUR_API_KEY" \\
   -H "Content-Type: application/json" \\
   -d '{
-    "video_url": "https://example.com/video.mp4",
+    "url": "https://example.com/video.mp4",
     "timestamp": 10,
     "format": "jpg"
-  }'`,
+  }'
+
+# Response:
+# {
+#   "thumbnail_url": "https://...",
+#   "size": 44406,
+#   "format": "jpg",
+#   "expires_at": "2026-04-29T..."
+# }`,
   
   python: `import requests
 
 response = requests.post(
-    "https://frameshot-processor.vod-mates.workers.dev/extract",
+    "${API_DOMAIN}/extract",
     headers={"Authorization": "Bearer YOUR_API_KEY"},
     json={
-        "video_url": "https://example.com/video.mp4",
+        "url": "https://example.com/video.mp4",
         "timestamp": 10,
         "format": "jpg"
     }
 )
 
 data = response.json()
-frame_url = data["image_url"]`,
+thumbnail_url = data["thumbnail_url"]`,
 
   javascript: `const response = await fetch(
-  "https://frameshot-processor.vod-mates.workers.dev/extract",
+  "${API_DOMAIN}/extract",
   {
     method: "POST",
     headers: {
@@ -39,7 +49,7 @@ frame_url = data["image_url"]`,
       "Content-Type": "application/json",
     },
     body: JSON.stringify({
-      video_url: "https://example.com/video.mp4",
+      url: "https://example.com/video.mp4",
       timestamp: 10,
       format: "jpg",
     }),
@@ -47,7 +57,7 @@ frame_url = data["image_url"]`,
 );
 
 const data = await response.json();
-const frameUrl = data.image_url;`
+const thumbnailUrl = data.thumbnail_url;`
 };
 
 export default function Home() {

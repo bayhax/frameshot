@@ -19,10 +19,10 @@ export default function Header() {
           {/* Desktop Navigation */}
           <nav className="hidden md:block">
             <div className="ml-10 flex items-baseline space-x-8">
-              <a href="#docs" className="text-text-secondary hover:text-white transition-colors duration-200">
+              <a href="/docs" className="text-text-secondary hover:text-white transition-colors duration-200">
                 Docs
               </a>
-              <a href="#pricing" className="text-text-secondary hover:text-white transition-colors duration-200">
+              <a href="/#pricing" className="text-text-secondary hover:text-white transition-colors duration-200">
                 Pricing
               </a>
             </div>
@@ -71,10 +71,10 @@ export default function Header() {
       {mobileMenuOpen && (
         <div className="md:hidden">
           <div className="px-2 pt-2 pb-3 space-y-1 bg-background-secondary border-b border-border">
-            <a href="#docs" className="block px-3 py-2 text-text-secondary hover:text-white">
+            <a href="/docs" className="block px-3 py-2 text-text-secondary hover:text-white">
               Docs
             </a>
-            <a href="#pricing" className="block px-3 py-2 text-text-secondary hover:text-white">
+            <a href="/#pricing" className="block px-3 py-2 text-text-secondary hover:text-white">
               Pricing
             </a>
             <a
