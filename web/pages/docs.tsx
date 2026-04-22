@@ -173,7 +173,7 @@ export default function Docs() {
               ]}
               queryParams={[
                 { name: 'raw', type: 'boolean', description: 'Set to true to return the image binary directly instead of JSON.' },
-                { name: 'persist', type: 'string', description: 'false = return binary (no storage), permanent = store with no expiration. Default: store with TTL.' },
+                { name: 'persist', type: 'string', description: 'false = return binary (no storage), permanent = store with no expiration. Default: store with TTL (Free: 7 days, Pro: 30 days, Scale: 90 days).' },
               ]}
               requestExample={`curl -X POST "${API_BASE}/api/v1/extract" \\
   -H "Authorization: Bearer YOUR_API_KEY" \\
