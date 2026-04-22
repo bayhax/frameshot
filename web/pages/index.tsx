@@ -8,7 +8,7 @@ import PricingCard from '../components/PricingCard';
 const API_DOMAIN = 'https://frameshot-processor.vod-mates.workers.dev';
 
 const codeExamples = {
-  curl: `curl -X POST "${API_DOMAIN}/extract" \\
+  curl: `curl -X POST "${API_DOMAIN}/api/v1/extract" \\
   -H "Authorization: Bearer YOUR_API_KEY" \\
   -H "Content-Type: application/json" \\
   -d '{
@@ -28,7 +28,7 @@ const codeExamples = {
   python: `import requests
 
 response = requests.post(
-    "${API_DOMAIN}/extract",
+    "${API_DOMAIN}/api/v1/extract",
     headers={"Authorization": "Bearer YOUR_API_KEY"},
     json={
         "url": "https://example.com/video.mp4",
@@ -41,7 +41,7 @@ data = response.json()
 thumbnail_url = data["thumbnail_url"]`,
 
   javascript: `const response = await fetch(
-  "${API_DOMAIN}/extract",
+  "${API_DOMAIN}/api/v1/extract",
   {
     method: "POST",
     headers: {

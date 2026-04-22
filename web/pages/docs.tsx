@@ -163,7 +163,7 @@ export default function Docs() {
             </h3>
             <Endpoint
               method="POST"
-              path="/extract"
+              path="/api/v1/extract"
               description="Extract a frame from a video at a specific timestamp. By default, the frame is stored to CDN and a JSON response with the thumbnail URL is returned."
               params={[
                 { name: 'url', type: 'string', required: true, description: 'Direct video file URL (.mp4, .webm, etc.). Also accepts video_url as alias.' },
@@ -175,7 +175,7 @@ export default function Docs() {
                 { name: 'raw', type: 'boolean', description: 'Set to true to return the image binary directly instead of JSON.' },
                 { name: 'persist', type: 'string', description: 'false = return binary (no storage), permanent = store with no expiration. Default: store with TTL.' },
               ]}
-              requestExample={`curl -X POST "${API_BASE}/extract" \\
+              requestExample={`curl -X POST "${API_BASE}/api/v1/extract" \\
   -H "Authorization: Bearer YOUR_API_KEY" \\
   -H "Content-Type: application/json" \\
   -d '{

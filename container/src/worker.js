@@ -198,7 +198,7 @@ export default {
     }
 
     // Extract frame
-    if ((url.pathname === '/extract' || url.pathname === '/api/v1/extract') && request.method === 'POST') {
+    if (url.pathname === '/api/v1/extract' && request.method === 'POST') {
       try {
         const authResult = await authenticate(request, env);
         if (authResult.error) return corsError(authResult.status, authResult.error);
