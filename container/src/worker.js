@@ -58,12 +58,7 @@ async function handleKeyRequest(request, env) {
     if (!email || !email.match(/^[^\s@]+@[^\s@]+\.[^\s@]+$/)) {
       return corsError(400, 'Valid email is required');
     }
-    const existingKey = await env.FRAMESHOT_KEYS.get(`email:${email}`);
-    if (existingKey) {
-      return corsError(409, 'This email already has an API key. Check your inbox for the original email.');
-    }
-
-    // Rate limit
+    // Rate limit (applies to both new and recover flows)
     const rlKey = `ratelimit:${email}`;
     const rlData = await env.FRAMESHOT_KEYS.get(rlKey);
     if (rlData) {
@@ -112,7 +107,7 @@ async function handleKeyRequest(request, env) {
     if (!email || !code) return corsError(400, 'Email and verification code are required');
 
     const existingKey = await env.FRAMESHOT_KEYS.get(`email:${email}`);
-    if (existingKey) return corsError(409, 'This email already has an API key.');
+    if (existingKey) return corsError(409, 'This email already has an API key. Use /api/v1/keys/recover to retrieve or reset it.');
 
     const verifyData = await env.FRAMESHOT_KEYS.get(`verify:${email}`);
     if (!verifyData) return corsError(400, 'Verification code expired. Please request a new one.');
@@ -157,6 +152,73 @@ async function handleKeyRequest(request, env) {
 
     const limits = { free: 50, pro: 5000, scale: 50000 };
     return corsJson({ api_key: apiKey, tier, max_requests: limits[tier] || 50 });
+  }
+
+  // POST /api/v1/keys/recover — recover or reset API key
+  if (url.pathname === '/api/v1/keys/recover' && request.method === 'POST') {
+    const body = await request.json();
+    const email = body.email?.trim().toLowerCase();
+    const code = body.code?.trim();
+    const reset = body.reset === true;
+    if (!email || !code) return corsError(400, 'Email and verification code are required');
+
+    const existingApiKey = await env.FRAMESHOT_KEYS.get(`email:${email}`);
+    if (!existingApiKey) return corsError(404, 'No API key found for this email.');
+
+    const verifyData = await env.FRAMESHOT_KEYS.get(`verify:${email}`);
+    if (!verifyData) return corsError(400, 'Verification code expired. Please request a new one.');
+
+    const verification = JSON.parse(verifyData);
+    if (verification.attempts >= 5) {
+      await env.FRAMESHOT_KEYS.delete(`verify:${email}`);
+      return corsError(429, 'Too many failed attempts. Please request a new code.');
+    }
+    if (verification.code !== code) {
+      verification.attempts += 1;
+      await env.FRAMESHOT_KEYS.put(`verify:${email}`, JSON.stringify(verification), { expirationTtl: 600 });
+      return corsError(400, `Invalid code. ${5 - verification.attempts} attempts remaining.`);
+    }
+
+    await env.FRAMESHOT_KEYS.delete(`verify:${email}`);
+
+    let finalKey = existingApiKey;
+    const keyData = JSON.parse(await env.FRAMESHOT_KEYS.get(existingApiKey));
+
+    if (reset) {
+      // Delete old key, create new one
+      await env.FRAMESHOT_KEYS.delete(existingApiKey);
+      finalKey = 'fs_' + Array.from(crypto.getRandomValues(new Uint8Array(24)))
+        .map(b => b.toString(36).padStart(2, '0')).join('').slice(0, 32);
+      await env.FRAMESHOT_KEYS.put(finalKey, JSON.stringify({ ...keyData, resetDate: new Date().toISOString() }));
+      await env.FRAMESHOT_KEYS.put(`email:${email}`, finalKey);
+    }
+
+    // Send key via email
+    const subject = reset ? 'Your New Frameshot API Key' : 'Your Frameshot API Key (Recovery)';
+    const intro = reset ? 'Your old key has been revoked. Here is your new key:' : 'Here is your API key:';
+    await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: { 'Authorization': `Bearer ${env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        from: 'Frameshot <noreply@team.kaze.ai>',
+        to: [email],
+        subject,
+        html: `<div style="font-family:-apple-system,sans-serif;max-width:480px;margin:0 auto;padding:40px 20px">
+          <h1 style="color:#6366f1">Frameshot</h1>
+          <p style="color:#666">${intro}</p>
+          <div style="background:#f4f4f5;border-radius:12px;padding:20px;margin:16px 0">
+            <code style="font-size:16px;color:#6366f1;word-break:break-all">${finalKey}</code>
+          </div>
+          <p style="color:#999;font-size:13px">Keep this key safe.</p>
+        </div>`,
+      }),
+    });
+
+    return corsJson({
+      success: true,
+      message: reset ? 'API key has been reset. New key sent to your email.' : 'API key sent to your email.',
+      reset,
+    });
   }
 
   return null; // not a key route
