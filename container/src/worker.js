@@ -7,6 +7,29 @@ export class FrameshotContainer extends Container {
 
 // ============ Auth ============
 async function authenticate(request, env) {
+  // RapidAPI proxy auth
+  const rapidSecret = request.headers.get('X-RapidAPI-Proxy-Secret');
+  if (rapidSecret) {
+    if (rapidSecret !== env.RAPIDAPI_PROXY_SECRET) {
+      return { error: 'Invalid RapidAPI proxy secret', status: 403 };
+    }
+    const rapidUser = request.headers.get('X-RapidAPI-User') || 'rapidapi-anonymous';
+    const rapidSubscription = (request.headers.get('X-RapidAPI-Subscription') || 'BASIC').toUpperCase();
+
+    // Map RapidAPI plan to tier
+    const tierMap = { BASIC: 'free', PRO: 'pro', ULTRA: 'scale', MEGA: 'scale' };
+    const tier = tierMap[rapidSubscription] || 'free';
+
+    // Track usage per RapidAPI user in KV
+    const kvKey = `rapidapi:${rapidUser}`;
+    const existing = await env.FRAMESHOT_KEYS.get(kvKey);
+    let userData = existing ? JSON.parse(existing) : { tier, usage: 0, resetDate: new Date().toISOString(), email: `${rapidUser}@rapidapi` };
+    userData.tier = tier; // sync tier on each request
+
+    return { key: userData, apiKeyStr: kvKey };
+  }
+
+  // Direct Bearer token auth
   const authHeader = request.headers.get('Authorization');
   if (!authHeader || !authHeader.startsWith('Bearer ')) {
     return { error: 'Missing or invalid API key', status: 401 };
